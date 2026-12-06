@@ -253,10 +253,18 @@ async function startBot() {
                         continue;
                     }
 
+                    // محاولة إرسال الرسالة المحفوظة (لا يوقف الإضافة إذا فشل الإرسال)
+                    let msgNote = '';
                     if (state.savedMessage) {
-                        await sock.sendMessage(state.targetGroup.id, { text: state.savedMessage });
+                        try {
+                            await sock.sendMessage(state.targetGroup.id, { text: state.savedMessage });
+                        } catch (sendErr) {
+                            console.log(`[MSG SKIP] تعذر إرسال الرسالة: ${sendErr.message}`);
+                            msgNote = '\n⚠️ ملاحظة: لم تصل الرسالة للقروب (قد يكون الشات مسكراً).';
+                        }
                     }
 
+                    // تنفيذ الإضافة حتى لو لم تصل الرسالة
                     let added = false;
                     let lastStatus = 'unknown';
 
@@ -286,11 +294,11 @@ async function startBot() {
 
                     if (added) {
                         await sock.sendMessage(reportTo, {
-                            text: `✅ تمت إضافة +${state.targetNumber} إلى قروب *${state.targetGroup.subject}* بنجاح.`
+                            text: `✅ تمت إضافة +${state.targetNumber} إلى قروب *${state.targetGroup.subject}* بنجاح.${msgNote}`
                         });
                     } else {
                         await sock.sendMessage(reportTo, {
-                            text: `❌ فشلت إضافة +${state.targetNumber} إلى قروب *${state.targetGroup.subject}* بعد ${MAX_ATTEMPTS} محاولات. (آخر حالة: ${lastStatus})`
+                            text: `❌ فشلت إضافة +${state.targetNumber} إلى قروب *${state.targetGroup.subject}* بعد ${MAX_ATTEMPTS} محاولات. (آخر حالة: ${lastStatus})${msgNote}`
                         });
                     }
                 }
